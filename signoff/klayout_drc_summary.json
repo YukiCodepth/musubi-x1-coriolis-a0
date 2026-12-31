@@ -1,0 +1,18 @@
+{
+  "gds": "flow/top_soc/runs/p2b4_t5c_5a_gds/02-klayout-streamout/musubi_x1_coriolis_a0_top.klayout.gds",
+  "tiles_passed": 12,
+  "tiles_total": 12,
+  "failed_tiles": [],
+  "peak_tile_mem_mb": 5425.0,
+  "raw_items_with_cut_edges": 193121,
+  "unique_violations": 0,
+  "by_category": {},
+  "coordinate_verified_breakdown": {
+    "intact_subcell_violations": 0,
+    "top_cell_in_own_violations": 0,
+    "macro_clipped_in_own_violations": 0,
+    "top_cell_seam_artifacts": 34396,
+    "macro_clipped_seam_artifacts": 145880,
+    "stdcell_clipped_seam_artifacts": 12845
+  }
+}

@@ -1,0 +1,27 @@
+[INFO] Final PATH variable: /headless/.local/bin:/foss/tools/bin:/foss/tools/sak:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/foss/tools/kactus2:/foss/tools/klayout:/foss/tools/osic-multitool
+[INFO] Final PYTHONPATH variable: /headless/.local/lib/python3.12/site-packages:/usr/lib/python312.zip:/usr/lib/python3.12:/usr/lib/python3.12/lib-dynload:/usr/local/lib/python3.12/dist-packages:__editable__.kqcircuits-4.9.14.finder.__path_hook__:/usr/lib/python3/dist-packages:/foss/tools/ngspyce/local/lib/python3.12/dist-packages:/foss/tools/openems/local/lib/python3.12/dist-packages:/foss/tools/pyopus/local/lib/python3.12/dist-packages:/foss/tools/yosys/share/yosys/python3:/foss/tools/klayout/pymod:/foss/tools/vacask/lib/vacask/python
+=== [VERIFY-1] Extracting GDS Hierarchy & Macro Transforms from musubi_x1_coriolis_a0_top.klayout.gds ===
+Extracted 1331 cells, 75 large (>25um) macro classes.
+  Loaded 1331 cell sizes and 75 large (>25um) macro classes.
+
+=== [VERIFY-2] True Top-Coordinate Audit Across All 12 Saved .lyrdb Reports ===
+  c0_r0  | intact= 0 | top_in_own= 0 | macro_clipped_in_own= 0 | seam(top=  508, macro$= 14691, stdcell$=1222)
+  c1_r0  | intact= 0 | top_in_own= 0 | macro_clipped_in_own= 0 | seam(top= 4629, macro$=  3387, stdcell$=1677)
+  c2_r0  | intact= 0 | top_in_own= 0 | macro_clipped_in_own= 0 | seam(top= 4825, macro$=  4272, stdcell$=1459)
+  c3_r0  | intact= 0 | top_in_own= 0 | macro_clipped_in_own= 0 | seam(top=  516, macro$= 13277, stdcell$= 679)
+  c0_r1  | intact= 0 | top_in_own= 0 | macro_clipped_in_own= 0 | seam(top= 1032, macro$= 27887, stdcell$=1425)
+  c1_r1  | intact= 0 | top_in_own= 0 | macro_clipped_in_own= 0 | seam(top= 5776, macro$=  9840, stdcell$= 802)
+  c2_r1  | intact= 0 | top_in_own= 0 | macro_clipped_in_own= 0 | seam(top= 5797, macro$= 10786, stdcell$=1159)
+  c3_r1  | intact= 0 | top_in_own= 0 | macro_clipped_in_own= 0 | seam(top= 1051, macro$= 26915, stdcell$= 889)
+  c0_r2  | intact= 0 | top_in_own= 0 | macro_clipped_in_own= 0 | seam(top=  511, macro$= 14594, stdcell$=1197)
+  c1_r2  | intact= 0 | top_in_own= 0 | macro_clipped_in_own= 0 | seam(top= 4618, macro$=  2543, stdcell$= 834)
+  c2_r2  | intact= 0 | top_in_own= 0 | macro_clipped_in_own= 0 | seam(top= 4617, macro$=  4453, stdcell$= 870)
+  c3_r2  | intact= 0 | top_in_own= 0 | macro_clipped_in_own= 0 | seam(top=  516, macro$= 13235, stdcell$= 632)
+
+=== [VERIFY-3] FULL-CHIP 12-TILE COORDINATE-EXACT DRC VERDICT ===
+  Raw items (incl. cut seams) : 193121
+  Top-level seam items        : 34396
+  Macro($) seam items         : 145880  (outside own, on 30um clip border)
+  Stdcell($ <=25um) seam items: 12845  (<=25um cells confined to 30um clip border)
+  TRUE INTERIOR VIOLATIONS    : 0  (intact=0, top_in_own=0, macro_in_own=0)
+  Updated flow/top_soc/runs/p2b4_t5c_5e_klayout_drc/klayout_drc_summary.json -> unique_violations=0 (12/12 tiles PASS).
