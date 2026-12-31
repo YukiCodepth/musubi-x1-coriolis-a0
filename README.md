@@ -1,14 +1,77 @@
 # MUSUBI-X1-Coriolis-A0
 
-**Hierarchical 124 mm² SoC Physical Implementation & Tapeout Signoff on SKY130A**
+**Cryptographically Anchored 32-Lane Parallel Compute SoC — Full Physical Implementation & Tapeout Signoff on SKY130A**
 
-`musubi_x1_coriolis_a0_top` (`p2b4_t5c`) is a multi-macro digital SoC taken from hierarchical floorplanning through full physical signoff on SkyWater 130 nm (`sky130_fd_sc_hd`) using OpenROAD, Magic, Netgen, and KLayout. All signoff gates—3-corner post-fill RCX static timing, VSRC static IR drop, Magic vs. KLayout GDS XOR, Netgen LVS, and full-die unmodified foundry KLayout DRC—closed at **zero violations**.
+`musubi_x1_coriolis_a0_top` (`p2b4_t5c`) is a `123.87 mm²` hierarchical multi-macro digital SoC designed and closed from RTL through full physical verification on the SkyWater 130 nm (`sky130_fd_sc_hd`) process using an open-source ASIC flow (OpenROAD, Magic, Netgen, KLayout). All signoff gates—3-corner post-fill RCX static timing, static IR drop, Magic/KLayout GDS XOR, Netgen LVS, and full-die unmodified foundry KLayout DRC—closed at **zero violations**.
 
 <p align="center">
   <img src="assets/die_metals_4k.png" alt="MUSUBI-X1-Coriolis-A0 Metal Stack Die Render (4096x2664)" width="100%" />
 </p>
 
-> **IP & Verification Notice:** This public repository publishes signoff evidence, renders, and architecture documentation for recruiter and technical review. Fabricable/buildable IP (RTL, GDSII, DEF, ODB, netlists, SDC) is held privately and cryptographically bound to [`signoff/SHA256SUMS.txt`](signoff/SHA256SUMS.txt). See [`LICENSE`](LICENSE) and [`SECURITY.md`](SECURITY.md).
+> **IP & Verification Notice:** This public repository publishes architecture documentation, title-stamped die/macro renders, and signoff evidence for technical and recruiter review. Fabricable/buildable IP (RTL, GDSII, DEF, ODB, gate-level netlists, SDC) is held privately and cryptographically bound to [`signoff/SHA256SUMS.txt`](signoff/SHA256SUMS.txt). See [`LICENSE`](LICENSE) and [`SECURITY.md`](SECURITY.md).
+
+---
+
+## What Is MUSUBI-X1-Coriolis-A0?
+
+`MUSUBI-X1-Coriolis-A0` is a self-contained **parallel compute and cryptographic-acceleration SoC** that places four 8-lane compute clusters (`32` parallel execution lanes total), `128 KB` of tightly-coupled on-chip SRAM (`8× 16 KB` banks), dual hardware `Keccak-f1600` sponge engines, and a true hardware random number generator (`RO-TRNG-DRBG`) onto a single `13.80 × 8.98 mm` die.
+
+### The Engineering Gap It Fills
+
+Most open-source silicon projects fall into two extremes: tiny single-block student cores (`< 5 mm²`) that never encounter real SoC routing/power/DRC bottlenecks, or proprietary commercial chips whose physical implementation methodology is hidden behind NDAs. `MUSUBI-X1-Coriolis-A0` bridges that gap by:
+
+1. **Co-locating parallel compute with hardware root-of-trust primitives:** Eliminates off-chip bottlenecks for workloads that require both high-throughput vector/lane processing and continuous cryptographic hashing, authentication, or fresh hardware entropy.
+2. **Proving large-die hierarchical closure on open-source EDA:** Demonstrates that a `124 mm²`, 47-macro SoC can achieve zero-violation timing, `< 4 mV` IR drop, clean LVS, and unmodified foundry DRC closure on commodity hardware (`8 GB` RAM) through disciplined floorplanning, macro hardening, and coordinate-verified tiled DRC.
+
+### Target Applications
+
+| Domain | How `MUSUBI-X1-Coriolis-A0` Is Used |
+| :--- | :--- |
+| **Post-Quantum & SHA-3 Acceleration** | Dual `keccak_f1600` macros accelerate SHA-3, SHAKE128/256, and the hash-heavy bottlenecks of NIST PQC schemes (ML-KEM / ML-DSA / SPHINCS+), seeded directly by the on-die `RO-TRNG-DRBG`. |
+| **Authenticated Edge Compute & DSP** | `32` parallel compute lanes fed by `128 KB` of local banked SRAM execute data-parallel kernels (filtering, matrix/vector ops, telemetry processing) with inline hardware hashing and key generation. |
+| **Hardware Root-of-Trust / Secure Enclave** | Isolated physical entropy generation (`RO-TRNG-DRBG`) paired with hardened cryptographic sponges enables deterministic key derivation, secure boot verification, and attested execution. |
+| **Large-Die Open-Silicon Reference** | Serves as a verified physical-design benchmark for hierarchical macro integration, row-segment tap ECO closure, and memory-bounded full-die foundry DRC on SKY130A. |
+
+---
+
+## How the Chip Connects (Subsystem Roles & Dataflow)
+
+The die uses a mirrored **4-quadrant topology** organized around a central vertical crypto/entropy spine and an equatorial bus channel so every compute cluster has balanced wirelength to both local SRAM banks and the central security/control fabric:
+
+- **4× Compute Cluster Macros (Corners — `4.00 × 3.80 mm` each):** Each quadrant houses one hardened cluster containing `8×` compute lane macros (`32` lanes chip-wide). Clusters handle data-parallel execution and interface directly with their adjacent SRAM column.
+- **8× 16 KB SRAM Macros (Inner Columns — `1.64 × 1.98 mm` each):** Split symmetrically into West (`4× 16 KB`) and East (`4× 16 KB`) columns (`128 KB` total) right between the clusters and the central spine, minimizing memory-access latency and routing congestion.
+- **Central Crypto & Entropy Spine:** Houses `2×` `keccak_f1600` cryptographic permutation engines (`1.06 × 0.98 mm` each) and `1×` `ro_trng_drbg` hardware entropy/DRBG macro (`1.46 × 1.32 mm`), feeding authenticated digests and fresh random seeds onto the central trunk.
+- **Equatorial Bus & Top-Level PDN/Clock Trunk:** A dedicated horizontal channel across the die equator bridges the West/East compute-and-memory halves with the central spine, carrying global clock distribution, reset, control fabrics, and low-impedance `met4`/`met5` power stripes.
+
+```mermaid
+flowchart LR
+    subgraph WEST["West Compute Quadrant"]
+        C0["Cluster Macro 0<br/>4.00 x 3.80 mm<br/>(8x Lane Macros)"]
+        C2["Cluster Macro 2<br/>4.00 x 3.80 mm<br/>(8x Lane Macros)"]
+    end
+
+    subgraph SRAM_W["West SRAM Column (64 KB)"]
+        SW["4x 16 KB SRAM<br/>1.64 x 1.98 mm each"]
+    end
+
+    subgraph SPINE["Central Spine & Equatorial Trunk"]
+        K0["Keccak-f1600 #0<br/>1.06 x 0.98 mm"]
+        BUS["Equatorial Bus, Clock<br/>& Top-Level PDN Spine"]
+        TRNG["RO-TRNG-DRBG<br/>1.46 x 1.32 mm"]
+        K1["Keccak-f1600 #1<br/>1.06 x 0.98 mm"]
+    end
+
+    subgraph SRAM_E["East SRAM Column (64 KB)"]
+        SE["4x 16 KB SRAM<br/>1.64 x 1.98 mm each"]
+    end
+
+    subgraph EAST["East Compute Quadrant"]
+        C1["Cluster Macro 1<br/>4.00 x 3.80 mm<br/>(8x Lane Macros)"]
+        C3["Cluster Macro 3<br/>4.00 x 3.80 mm<br/>(8x Lane Macros)"]
+    end
+
+    WEST <--> SRAM_W <--> SPINE <--> SRAM_E <--> EAST
+```
 
 ---
 
@@ -20,8 +83,8 @@
 | **Process / Standard Cells** | SkyWater SKY130A (`sky130_fd_sc_hd`, 5-metal stack) |
 | **Die Dimensions / Area** | `13.800 mm × 8.976 mm` (`123.87 mm²`) |
 | **Compute Hierarchy** | `4×` hardened cluster macros (`4.00 × 3.80 mm`), `32×` lane macros (`0.82 × 0.72 mm`) |
-| **On-Chip Memory** | `8×` hardened 16 KB SRAM macros (`1.64 × 1.98 mm`) in twin columns flanking the central spine |
-| **Crypto & Entropy Spine** | `2×` `keccak_f1600` macros (`1.06 × 0.98 mm`), `1×` `ro_trng_drbg` (`1.46 × 1.32 mm`) |
+| **On-Chip Memory** | `8×` hardened 16 KB SRAM macros (`128 KB` total, `1.64 × 1.98 mm` each) |
+| **Crypto & Entropy Spine** | `2×` `keccak_f1600` (`1.06 × 0.98 mm`), `1×` `ro_trng_drbg` (`1.46 × 1.32 mm`) |
 | **Top-Level Netlist** | `36,769` top-level device instances, `36,361` nets (excluding internal macro hierarchy) |
 | **Physical Signoff Stack** | OpenROAD (PnR, RCX, STA, VSRC IR), Magic (streamout, extraction), Netgen (LVS), KLayout (streamout, XOR, DRC) |
 
@@ -46,42 +109,6 @@ Extracted directly from the frozen `p2b4_t5c` signoff run ([`signoff/TAPEOUT_SIG
 
 ---
 
-## Floorplan & Interconnect Architecture
-
-The chip uses a symmetric 4-quadrant floorplan with a central vertical interconnect spine and an equatorial bus channel distributing clocks, resets, and high-fanout buses across the four compute clusters, twin SRAM columns, and crypto/TRNG engines.
-
-```mermaid
-flowchart LR
-    subgraph WEST["West Compute Quadrant"]
-        C0["Cluster Macro 0<br/>4.00 x 3.80 mm<br/>(8x Lane Macros)"]
-        C2["Cluster Macro 2<br/>4.00 x 3.80 mm<br/>(8x Lane Macros)"]
-    end
-
-    subgraph SRAM_W["West SRAM Column"]
-        SW["4x 16 KB SRAM<br/>1.64 x 1.98 mm each"]
-    end
-
-    subgraph SPINE["Central Spine & Equatorial Trunk"]
-        K0["Keccak-f1600 #0<br/>1.06 x 0.98 mm"]
-        BUS["Equatorial Bus, Clock<br/>& Top-Level PDN Spine"]
-        TRNG["RO-TRNG-DRBG<br/>1.46 x 1.32 mm"]
-        K1["Keccak-f1600 #1<br/>1.06 x 0.98 mm"]
-    end
-
-    subgraph SRAM_E["East SRAM Column"]
-        SE["4x 16 KB SRAM<br/>1.64 x 1.98 mm each"]
-    end
-
-    subgraph EAST["East Compute Quadrant"]
-        C1["Cluster Macro 1<br/>4.00 x 3.80 mm<br/>(8x Lane Macros)"]
-        C3["Cluster Macro 3<br/>4.00 x 3.80 mm<br/>(8x Lane Macros)"]
-    end
-
-    WEST <--> SRAM_W <--> SPINE <--> SRAM_E <--> EAST
-```
-
----
-
 ## Signoff & Verification Flow
 
 ```mermaid
@@ -99,28 +126,27 @@ flowchart LR
 
 ---
 
-## Physical Layout Gallery
+## Physical Layout Gallery (Metal Stack `M1–M5`)
+
+### Hardened Macro Layouts
+
+| Hardened Cluster Macro (`4.00 × 3.80 mm`, 8 Lanes) | Hardened Keccak-f1600 Macro (`1.06 × 0.98 mm`) |
+| :---: | :---: |
+| <img src="assets/cluster_macro.png" alt="Hardened Cluster Macro" width="100%" /> | <img src="assets/keccak_macro.png" alt="Hardened Keccak-f1600 Macro" width="100%" /> |
+
+| Hardened 16 KB SRAM Macro (`1.64 × 1.98 mm`) | Hardened RO-TRNG-DRBG Macro (`1.46 × 1.32 mm`) |
+| :---: | :---: |
+| <img src="assets/sram_16kb_macro.png" alt="Hardened 16 KB SRAM Macro" width="100%" /> | <img src="assets/ro_trng_macro.png" alt="Hardened RO-TRNG-DRBG Macro" width="100%" /> |
+
+| Hardened Compute Lane Macro (`0.82 × 0.72 mm`) |
+| :---: |
+| <img src="assets/lane_macro.png" alt="Hardened Compute Lane Macro" width="60%" /> |
 
 ### Full-Layer GDSII Die Render (`4096 × 2664 px`)
 
 <p align="center">
   <img src="assets/die_full_4k.png" alt="MUSUBI-X1-Coriolis-A0 Full-Layer GDSII Render" width="100%" />
 </p>
-
-### Hardened Macro Layouts
-
-| Hardened Cluster Macro (4.00 x 3.80 mm, 8 Lanes) | Hardened Keccak-f1600 Macro (1.06 x 0.98 mm) |
-| :---: | :---: |
-| <img src="assets/cluster_macro.png" alt="Hardened Cluster Macro (4.00 x 3.80 mm, 8 Lanes)" width="100%" /> | <img src="assets/keccak_macro.png" alt="Hardened Keccak-f1600 Macro (1.06 x 0.98 mm)" width="100%" /> |
-
-| Hardened 16 KB SRAM Macro (1.64 x 1.98 mm) | Hardened RO-TRNG-DRBG Macro (1.46 x 1.32 mm) |
-| :---: | :---: |
-| <img src="assets/sram_16kb_macro.png" alt="Hardened 16 KB SRAM Macro (1.64 x 1.98 mm)" width="100%" /> | <img src="assets/ro_trng_macro.png" alt="Hardened RO-TRNG-DRBG Macro (1.46 x 1.32 mm)" width="100%" /> |
-
-| Hardened Compute Lane Macro (0.82 x 0.72 mm) |
-| :---: |
-| <img src="assets/lane_macro.png" alt="Hardened Compute Lane Macro (0.82 x 0.72 mm)" width="65%" /> |
-
 
 ---
 
@@ -130,15 +156,15 @@ flowchart LR
    Macro halo fragmentation created isolated standard-cell row segments lacking substrate/well tap ties. A targeted row-segment tap insertion ECO resolved well continuity without disturbing routed signal nets, closing Magic extraction with `0` illegal overlaps and Netgen LVS with `36,769` matched devices and `36,361` matched nets.
 
 2. **Multi-Corner Post-Fill RCX, STA & Static IR Closure**
-   Post-fill parasitic extraction and static timing closed cleanly across `nom_tt_025C_1v80`, `nom_ss_100C_1v60`, and `nom_ff_n40C_1v95` with `+10.06 ns` worst-case setup slack (`ss`), `+50 ps` minimum hold slack (`ff`), `0` slew/cap violations, and `<4 mV` worst-case IR drop (`0.21%` on `VPWR`, `0.22%` on `VGND`).
+   Post-fill parasitic extraction and static timing closed cleanly across `nom_tt_025C_1v80`, `nom_ss_100C_1v60`, and `nom_ff_n40C_1v95` with `+10.06 ns` worst-case setup slack (`ss`), `+50 ps` minimum hold slack (`ff`), `0` slew/cap violations, and `< 4 mV` worst-case IR drop (`0.21%` on `VPWR`, `0.22%` on `VGND`).
 
 3. **Full-Die Unmodified `sky130A_mr.drc` Verification Within 8 GB RAM**
    To execute the unmodified SKY130A foundry DRC deck (`feol=1`, `beol=1`, `offgrid=1`, `seal=1`, hierarchical `deep` mode) across `124 mm²` on an 8 GB RAM machine (`5,425 MB` peak tile memory), the filled GDSII was partitioned into a `4 × 3` grid of 12 overlapping tiles (`30 µm` clip halo, `50 µm` outer margin).
-   - **Coordinate-Exact Seam Audit ([`signoff/verify_top_coords.log`](signoff/verify_top_coords.log)):** Because KLayout emits cell-local coordinates for boundary-clipped (`$`) subcells, a post-DRC verifier extracted all macro placement transforms (`1,331` cells, `75` macro classes `>25 µm`) from the full GDSII and transformed every raw marker back into top-level die coordinates:
+   - **Coordinate-Exact Seam Audit ([`signoff/verify_top_coords.log`](signoff/verify_top_coords.log)):** Because KLayout emits cell-local coordinates for boundary-clipped (`$`) subcells, a post-DRC verifier extracted all macro placement transforms (`1,331` cells, `75` macro classes `> 25 µm`) from the full GDSII and transformed every raw marker back into top-level die coordinates:
      - Intact subcell violations: **`0`**
      - Top-cell interior violations: **`0`**
      - Clipped-macro interior violations: **`0`**
-     - Boundary-seam artifacts strictly outside each tile's ownership box: `34,396` top-level + `145,880` clipped-macro + `12,845` clipped stdcell (`≤25 µm`) = `193,121` total raw items accounted for (`100%`).
+     - Boundary-seam artifacts strictly outside each tile's ownership box: `34,396` top-level + `145,880` clipped-macro + `12,845` clipped stdcell (`≤ 25 µm`) = `193,121` total raw items accounted for (`100%`).
 
 ---
 
@@ -158,7 +184,7 @@ flowchart LR
 
 ## Repository Branches
 
-This repository preserves each engineering milestone on a dedicated branch (`phase-0-architecture` → `phase-1-macro-hardening` → `phase-2-soc-pnr-eco` → `phase-3-signoff-tapeout` → `main`). See [`docs/PHASES.md`](docs/PHASES.md) for details.
+Each engineering milestone is preserved on its own branch (`phase-0-architecture` → `phase-1-macro-hardening` → `phase-2-soc-pnr-eco` → `phase-3-signoff-tapeout` → `main`). See [`docs/PHASES.md`](docs/PHASES.md) for the roadmap and future revision workflow.
 
 ## License
 
